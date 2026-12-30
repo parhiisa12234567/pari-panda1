@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>Pari Panda :panda_face: | پنل معلم</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="admin-page">
+  <div class="login-card admin-card">
+    <h1 class="logo small">Pari Panda</h1>
+    <p class="subtitle">:crown: پنل معلم - مدیریت اسامی</p>
+
+    <div class="form-group">
+      <label>اسم شاگرد جدید:</label>
+      <input id="newName" class="input" placeholder="مثلاً: سارا">
+    </div>
+    <button class="btn-primary" onclick="addUser()">:heavy_plus_sign: اضافه کردن</button>
+
+    <h3 style="margin-top:20px">لیست شاگردها:</h3>
+    <ul id="userList" class="user-list"></ul>
+
+    <p id="msg" class="error"></p>
+    <button class="btn-secondary" onclick="location.href='index.html'">← بازگشت به صفحه ورود</button>
+  </div>
+
+<script>
+async function load() {
+  const res = await fetch('/api/users');
+  const users = await res.json();
+  const ul = document.getElementById('userList');
+  ul.innerHTML = '';
+  users.forEach(u => {
+    const li = document.createElement('li');
+    li.innerHTML = <span>${u.name}</span> <button onclick="del('${u.name}')">❌</button>;
+    ul.appendChild(li);
+  });
+}
+async function addUser() {
+  const name = document.getElementById('newName').value.trim();
+  const msg = document.getElementById('msg');
+  if (!name) { msg.textContent = 'اسم رو بنویس'; return; }
+  const res = await fetch('/api/users', {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ name })
+  });
+  const data = await res.json();
+  if (data.error) { msg.textContent = data.error; return; }
+  document.getElementById('newName').value = '';
+  msg.textContent = ':white_check_mark: اضافه شد';
+  setTimeout(()=>msg.textContent='', 2000);
+  load();
+}
+async function del(name) {
+  await fetch('/api/users/' + encodeURIComponent(name), { method: 'DELETE' });
+  load();
+}
+load();
+</script>
+</body>
+</html>
