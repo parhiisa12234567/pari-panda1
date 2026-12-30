@@ -1,0 +1,140 @@
+const socket = io();
+
+const name = sessionStorage.getItem('pari-name') || '';
+const isAdmin = sessionStorage.getItem('pari-admin') === '1';
+
+if (!name) location.href = 'index.html';
+
+let jitsiApi = null;
+let boardCtx = null;
+let drawing = false;
+let lastPoint = null;
+
+// ===== اتصال =====
+socket.on('connect', () => {
+  socket.emit('join', { name, isAdmin });
+});
+
+socket.on('join-error', (msg) => {
+  alert(msg);
+  location.href = 'index.html';
+});
+
+socket.on('joined', (data) => {
+  // چت
+  data.messages.forEach(addChatMessage);
+  // تخته
+  data.drawings.forEach(drawStroke);
+  // مدیا
+  data.sharedMedia.forEach(renderMedia);
+  // آنلاین
+  updateOnline(data.onlineUsers);
+  // Jitsi
+  initJitsi();
+});
+
+socket.on('online-update', updateOnline);
+socket.on('chat-message', addChatMessage);
+socket.on('system-message', (msg) => addSys(msg));
+socket.on('draw', drawStroke);
+socket.on('clear-board', () => clearBoardLocal());
+socket.on('share-media', renderMedia);
+
+function updateOnline(users) {
+  document.getElementById('onlineCount').textContent = users.length;
+  const ul = document.getElementById('onlineList');
+  ul.innerHTML = '';
+  users.forEach(u => {
+    const li = document.createElement('li');
+    li.textContent = '🐼 ' + u;
+    ul.appendChild(li);
+  });
+}
+
+function addSys(text) {
+  const box = document.getElementById('sysMsgs');
+  const div = document.createElement('div');
+  div.textContent = '• ' + text;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+
+// ===== Jitsi =====
+function initJitsi() {
+  const domain = 'meet.jit.si';
+  const room = 'PariPandaClass-' + btoa('paripanda-room-v1').replace(/=/g,'');
+  const options = {
+    roomName: room,
+    parentNode: document.getElementById('jitsiContainer'),
+    configOverwrite: {
+      startWithAudioMuted: false,
+      startWithVideoMuted: false,
+      prejoinPageEnabled: false,
+    },
+    interfaceConfigOverwrite: {
+      DEFAULT_BACKGROUND: '#3d2c8d',
+      TOOLBAR_BUTTONS: [
+        'microphone','camera','desktop','chat','raisehand',
+        'fullscreen','tileview','hangup','settings','videoquality'
+      ],
+    },
+    userInfo: { displayName: name }
+  };
+  jitsiApi = new JitsiMeetExternalAPI(domain, options);
+  jitsiApi.addEventListener('videoConferenceLeft', () => {
+    if (isAdmin) return;
+    addSys('از تماس خارج شدی');
+  });
+}
+
+// ===== چت =====
+function sendChat(e) {
+  e.preventDefault();
+  const inp = document.getElementById('chatInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  socket.emit('chat-message', { text });
+  inp.value = '';
+}
+function addChatMessage(m) {
+  const box = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'chat-msg';
+  div.innerHTML = <span class="who">${escapeHtml(m.name)}:</span> ${escapeHtml(m.text)};
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
+}
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+// ===== پنل‌ها =====
+function showPanel(name, btn) {
+  document.querySelectorAll('.panel').forEach(p => p.style.display = 'none');
+  document.querySelectorAll('.tool').forEach(t => t.classList.remove('active'));
+  document.getElementById('panel-' + name).style.display = 'block';
+  btn.classList.add('active');
+  if (name === 'board') resizeBoard();
+}
+
+// ===== تخته سفید =====
+const canvas = document.getElementById('boardCanvas');
+boardCtx = canvas.getContext('2d');
+
+function resizeBoard() {
+  const rect = canvas.getBoundingClientRect();
+  if (canvas.width !== rect.width || canvas.height !== rect.height) {
+    canvas.width = rect.width;
+    canvas.height = rect.height;
+    // بازسازی از تاریخچه
+    const rects = [];
+    boardCtx.fillStyle = '#fff';
+    boardCtx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+}
+
+function pos(e) {
+  const r = canvas.getBoundingClientRect();
+  const t = e.touches ? e.touches[0] : e;
+  return { x: t.clientX - r.left, y: t.clientY - r.top };
+}

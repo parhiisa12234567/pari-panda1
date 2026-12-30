@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pari Panda :panda_face: | ورود به کلاس</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="login-page">
+  <div class="bg-decor">
+    <span class="bubble b1"></span><span class="bubble b2"></span>
+    <span class="bubble b3"></span><span class="bubble b4"></span>
+  </div>
+
+  <div class="login-card">
+    <h1 class="logo">Pari Panda</h1>
+    <p class="subtitle">:panda_face: کلاس آنلاین فانتزی :panda_face:</p>
+
+    <div class="form-group">
+      <label>اسمت رو انتخاب کن:</label>
+      <select id="nameSelect" class="input">
+        <option value="">-- انتخاب کن --</option>
+      </select>
+    </div>
+
+    <button class="btn-primary" onclick="enterClass(false)">:door: ورود به کلاس</button>
+    <button class="btn-secondary" onclick="enterClass(true)">:crown: ورود به عنوان معلم</button>
+
+    <p id="errorMsg" class="error"></p>
+    <p class="hint">اگه اسمت توی لیست نیست، از معلم بخواه اضافه‌ت کنه</p>
+  </div>
+
+<script>
+async function loadUsers() {
+  try {
+    const res = await fetch('/api/users');
+    const users = await res.json();
+    const sel = document.getElementById('nameSelect');
+    sel.innerHTML = '<option value="">-- انتخاب کن --</option>';
+    users.forEach(u => {
+      const opt = document.createElement('option');
+      opt.value = u.name; opt.textContent = u.name;
+      sel.appendChild(opt);
+    });
+  } catch (e) { console.error(e); }
+}
+
+async function enterClass(isAdmin) {
+  const name = document.getElementById('nameSelect').value;
+  const err = document.getElementById('errorMsg');
+  if (!name) { err.textContent = 'اول اسمت رو انتخاب کن!'; return; }
+  sessionStorage.setItem('pari-name', name);
+  sessionStorage.setItem('pari-admin', isAdmin ? '1' : '0');
+  // اعتبارسنجی سریع روی سرور
+  const res = await fetch('/api/users');
+  const users = await res.json();
+  const ok = isAdmin || users.find(u => u.name === name);
+  if (!ok) { err.textContent = 'این اسم مجاز نیست'; return; }
+  window.location.href = 'class.html';
+}
+
+loadUsers();
+</script>
+</body>
+</html>
+

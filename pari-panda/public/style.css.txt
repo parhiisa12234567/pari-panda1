@@ -1,0 +1,106 @@
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Vazirmatn:wght@400;700&display=swap');
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Vazirmatn', sans-serif;
+  min-height: 100vh;
+  color: #fff;
+  background: linear-gradient(135deg, #ff9ecd 0%, #a78bfa 50%, #67e8f9 100%);
+  background-attachment: fixed;
+  overflow-x: hidden;
+}
+
+/* حباب‌های فانتزی پس‌زمینه */
+.bg-decor { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.bubble {
+  position: absolute; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.9), rgba(255,255,255,.2));
+  animation: float 12s ease-in-out infinite;
+  opacity: .5;
+}
+.b1 { width: 200px; height: 200px; top: 10%; left: 5%; animation-delay: 0s; }
+.b2 { width: 120px; height: 120px; top: 60%; left: 15%; animation-delay: 2s; }
+.b3 { width: 160px; height: 160px; top: 20%; right: 10%; animation-delay: 4s; }
+.b4 { width: 90px; height: 90px; bottom: 15%; right: 20%; animation-delay: 6s; }
+
+@keyframes float {
+  0%,100% { transform: translateY(0) scale(1); }
+  50%     { transform: translateY(-40px) scale(1.1); }
+}
+
+/* لوگو تحریری */
+.logo {
+  font-family: 'Great Vibes', cursive;
+  font-size: 4rem;
+  font-weight: 400;
+  color: #fff;
+  text-shadow: 0 0 20px rgba(255,105,180,.9), 0 0 40px rgba(167,139,250,.7);
+  letter-spacing: 2px;
+}
+.logo.small { font-size: 2rem; }
+
+/* کارت ورود */
+.login-page {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 100vh; padding: 20px;
+}
+.login-card {
+  position: relative; z-index: 1;
+  background: rgba(255,255,255,.15);
+  backdrop-filter: blur(20px);
+  border: 2px solid rgba(255,255,255,.4);
+  border-radius: 30px;
+  padding: 40px 30px;
+  width: 100%; max-width: 420px;
+  box-shadow: 0 20px 60px rgba(167,139,250,.4);
+  text-align: center;
+}
+.admin-card { max-width: 500px; }
+
+.subtitle { color: #fff; margin: 10px 0 30px; opacity: .9; }
+.form-group { margin-bottom: 18px; text-align: right; }
+.form-group label { display: block; margin-bottom: 8px; font-weight: 700; }
+
+.input {
+  width: 100%; padding: 12px 16px; border-radius: 14px;
+  border: 2px solid rgba(255,255,255,.5);
+  background: rgba(255,255,255,.25);
+  color: #fff; font-family: inherit; font-size: 1rem;
+  outline: none; transition: .2s;
+}
+.input::placeholder { color: rgba(255,255,255,.7); }
+.input:focus { border-color: #fff; background: rgba(255,255,255,.35); }
+select.input option { color: #333; background: #fff; }
+
+.btn-primary, .btn-secondary {
+  display: block; width: 100%; padding: 14px; border: none;
+  border-radius: 14px; font-family: inherit; font-size: 1rem; font-weight: 700;
+  cursor: pointer; transition: .2s; margin-top: 10px;
+}
+.btn-primary {
+  background: linear-gradient(135deg, #ff69b4, #a78bfa);
+  color: #fff; box-shadow: 0 6px 20px rgba(255,105,180,.5);
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 10px 30px rgba(255,105,180,.7); }
+.btn-secondary { background: rgba(255,255,255,.3); color: #fff; border: 2px solid rgba(255,255,255,.5); }
+.btn-secondary:hover { background: rgba(255,255,255,.45); }
+.btn-primary.small, .btn-secondary.small {
+  display: inline-block; width: auto; padding: 8px 16px; font-size: .9rem;
+}
+.error { color: #ff5c8a; margin-top: 12px; min-height: 20px; font-weight: 700; }
+.hint { margin-top: 16px; font-size: .85rem; opacity: .8; }
+
+.user-list { list-style: none; margin-top: 10px; text-align: right; }
+.user-list li {
+  display: flex; justify-content: space-between; align-items: center;
+  background: rgba(255,255,255,.2); padding: 10px 14px;
+  border-radius: 12px; margin-bottom: 8px;
+}
+.user-list button {
+  background: #ff5c8a; color: #fff; border: none;
+  border-radius: 8px; padding: 4px 10px; cursor: pointer;
+}
+
+/* ===== صفحه کلاس ===== */
+.class-page { display: flex; flex-direction: column; height: 100vh; overflow: hidden; }

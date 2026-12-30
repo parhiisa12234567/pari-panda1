@@ -1,0 +1,129 @@
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const path = require('path');
+
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, { maxHttpBufferSize: 1e7 }); // 10MB برای عکس
+
+app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.json());
+
+// ===== ذخیره اسم‌های مجاز (ادمین از پنل اضافه می‌کنه) =====
+let allowedUsers = [];        // [{name: "علی"}]
+let onlineUsers = new Map();  // socketId -> name
+let messages = [];            // تاریخچه چت
+let drawings = [];            // تاریخچه تخته
+let sharedMedia = [];         // عکس/ویدیوی به اشتراک گذاشته شده
+
+// ===== API برای پنل ادمین =====
+app.get('/api/users', (req, res) => res.json(allowedUsers));
+
+app.post('/api/users', (req, res) => {
+  const { name } = req.body;
+  if (!name || !name.trim()) return res.status(400).json({ error: 'اسم نمی‌تونه خالی باشه' });
+  const clean = name.trim();
+  if (allowedUsers.find(u => u.name === clean)) {
+    return res.status(400).json({ error: 'این اسم قبلاً ثبت شده' });
+  }
+  allowedUsers.push({ name: clean });
+  res.json({ ok: true, users: allowedUsers });
+});
+
+app.delete('/api/users/:name', (req, res) => {
+  allowedUsers = allowedUsers.filter(u => u.name !== req.params.name);
+  res.json({ ok: true, users: allowedUsers });
+});
+
+// ===== Socket.io =====
+io.on('connection', (socket) => {
+  console.log('🟢 اتصال جدید:', socket.id);
+
+  // ورود کاربر با اسم
+  socket.on('join', ({ name, isAdmin }) => {
+    if (!isAdmin) {
+      const allowed = allowedUsers.find(u => u.name === name);
+      if (!allowed) {
+        socket.emit('join-error', 'این اسم در لیست مجاز نیست. با معلم هماهنگ کن.');
+        return;
+      }
+    }
+    // بررسی تکراری نبودن آنلاین
+    for (const [id, n] of onlineUsers.entries()) {
+      if (n === name) {
+        socket.emit('join-error', 'این اسم همین الان آنلاینه. اسم دیگه‌ای انتخاب کن یا از معلم بخواه خارجت کنه.');
+        return;
+      }
+    }
+    onlineUsers.set(socket.id, name);
+    socket.data.name = name;
+    socket.data.isAdmin = !!isAdmin;
+
+    socket.emit('joined', {
+      name,
+      isAdmin: !!isAdmin,
+      messages,
+      drawings,
+      sharedMedia,
+      onlineUsers: Array.from(onlineUsers.values())
+    });
+
+    io.emit('online-update', Array.from(onlineUsers.values()));
+    io.emit('system-message', ${name} وارد کلاس شد 👋);
+  });
+
+  // پیام چت
+  socket.on('chat-message', ({ text }) => {
+    const name = onlineUsers.get(socket.id);
+    if (!name || !text || !text.trim()) return;
+    const msg = { name, text: text.trim(), time: Date.now() };
+    messages.push(msg);
+    if (messages.length > 200) messages.shift();
+    io.emit('chat-message', msg);
+  });
+
+  // تخته سفید
+  socket.on('draw', (data) => {
+    drawings.push(data);
+    if (drawings.length > 3000) drawings.shift();
+    socket.broadcast.emit('draw', data);
+  });
+  socket.on('clear-board', () => {
+    drawings = [];
+    io.emit('clear-board');
+  });
+
+  // اشتراک عکس
+  socket.on('share-image', ({ dataUrl, name }) => {
+    const from = onlineUsers.get(socket.id) || name;
+    const item = { type: 'image', dataUrl, from, time: Date.now() };
+    sharedMedia.push(item);
+    if (sharedMedia.length > 20) sharedMedia.shift();
+    io.emit('share-media', item);
+  });
+
+  // اشتراک ویدیو (لینک)
+  socket.on('share-video', ({ url, name }) => {
+    const from = onlineUsers.get(socket.id) || name;
+    const item = { type: 'video', url, from, time: Date.now() };
+    sharedMedia.push(item);
+    if (sharedMedia.length > 20) sharedMedia.shift();
+    io.emit('share-media', item);
+  });
+
+  // خروج
+  socket.on('disconnect', () => {
+    const name = onlineUsers.get(socket.id);
+    onlineUsers.delete(socket.id);
+    if (name) {
+      io.emit('system-message', ${name} از کلاس خارج شد 👋);
+      io.emit('online-update', Array.from(onlineUsers.values()));
+    }
+  });
+});
+
+const PORT = process.env.PORT || 3000;
+server.listen(PORT, () => {
+  console.log(🐼 Pari Panda running on http://localhost:${PORT});
+});

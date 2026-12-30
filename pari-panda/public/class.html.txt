@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pari Panda 🐼 | کلاس</title>
+<link href="https://fonts.googleapis.com/css2?family=Great+Vibes&family=Vazirmatn:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="class-page">
+
+  <!-- نوار بالا -->
+  <header class="topbar">
+    <div class="brand"><span class="logo small">Pari Panda</span></div>
+    <div class="online-badge">🟢 <span id="onlineCount">0</span> آنلاین</div>
+    <button class="btn-icon" onclick="toggleFullscreen()" title="تمام‌صفحه">⛶</button>
+  </header>
+
+  <!-- نوار کناری: کاربران آنلاین -->
+  <aside class="sidebar">
+    <h4>حاضرین</h4>
+    <ul id="onlineList" class="online-list"></ul>
+    <div class="sys-msgs" id="sysMsgs"></div>
+  </aside>
+
+  <!-- محتوای اصلی -->
+  <main class="main-area">
+    <!-- موتور ویدیو Jitsi -->
+    <div class="video-box">
+      <div id="jitsiContainer"></div>
+    </div>
+
+    <!-- نوار ابزار -->
+    <div class="toolbar">
+      <button class="tool active" onclick="showPanel('video', this)">🎥 ویدیو</button>
+      <button class="tool" onclick="showPanel('chat', this)">💬 چت</button>
+      <button class="tool" onclick="showPanel('board', this)">✏️ تخته سفید</button>
+      <button class="tool" onclick="showPanel('media', this)">🖼️ عکس/ویدیو</button>
+    </div>
+
+    <!-- پنل‌ها -->
+    <div class="panels">
+      <!-- چت -->
+      <div class="panel" id="panel-chat" style="display:none">
+        <div class="chat-messages" id="chatMessages"></div>
+        <form class="chat-form" onsubmit="sendChat(event)">
+          <input id="chatInput" class="input" placeholder="پیامت رو بنویس..." autocomplete="off">
+          <button class="btn-primary small">ارسال</button>
+        </form>
+      </div>
+
+      <!-- تخته سفید -->
+      <div class="panel" id="panel-board" style="display:none">
+        <div class="board-tools">
+          <label>رنگ: <input type="color" id="penColor" value="#ff3b9a"></label>
+          <label>ضخامت: <input type="range" id="penSize" min="1" max="20" value="4"></label>
+          <button class="btn-secondary small" onclick="clearBoard()">🗑️ پاک کردن</button>
+        </div>
+        <canvas id="boardCanvas" class="board"></canvas>
+      </div>
+
+      <!-- مدیا -->
+      <div class="panel" id="panel-media" style="display:none">
+        <div class="media-controls">
+          <label class="btn-secondary small" for="imgInput">📷 عکس بفرست</label>
+          <input type="file" id="imgInput" accept="image/*" hidden onchange="sendImage(event)">
+          <input id="videoUrl" class="input" placeholder="لینک ویدیو (MP4 یا YouTube)">
+          <button class="btn-primary small" onclick="sendVideo()">🎬 ارسال</button>
+        </div>
+        <div id="mediaFeed" class="media-feed"></div>
+      </div>
+    </div>
+  </main>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="https://8x8.vc/external_api.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
